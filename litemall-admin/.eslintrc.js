@@ -1,9 +1,10 @@
 module.exports = {
   root: true,
   parserOptions: {
-    ecmaVersion:"latest",
-    parser: 'babel-eslint',
-    sourceType: 'module'
+    ecmaVersion: 2020,
+    parser: '@babel/eslint-parser',
+    sourceType: 'module',
+    requireConfigFile: false
   },
   env: {
     browser: true,
