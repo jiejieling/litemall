@@ -240,6 +240,19 @@ public class AdminGoodsService {
         LitemallGoodsSpecification[] specifications = goodsAllinone.getSpecifications();
         LitemallGoodsProduct[] products = goodsAllinone.getProducts();
 
+        // 验证拼团设置
+        if (goods.getIsGrouponEnabled() != null && goods.getIsGrouponEnabled() == 1) {
+            if (goods.getGrouponPrice() == null) {
+                return ResponseUtil.fail(401, "拼团价格不能为空");
+            }
+            if (goods.getRetailPrice() != null && goods.getGrouponPrice().compareTo(goods.getRetailPrice()) > 0) {
+                return ResponseUtil.fail(402, "拼团价格不能高于零售价");
+            }
+            if (goods.getGrouponMember() == null || goods.getGrouponMember() < 2) {
+                return ResponseUtil.fail(402, "成团人数不能小于2人");
+            }
+        }
+
         String name = goods.getName();
         if (goodsService.checkExistByName(name)) {
             return ResponseUtil.fail(GOODS_NAME_EXIST, "商品名已经存在");
