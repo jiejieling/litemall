@@ -156,6 +156,19 @@ public class AdminGoodsService {
         String url = qCodeService.createGoodShareImage(goods.getId().toString(), goods.getPicUrl(), goods.getName());
         goods.setShareUrl(url);
 
+        // 验证拼团设置
+        if (goods.getIsGrouponEnabled() != null && goods.getIsGrouponEnabled() == 1) {
+            if (goods.getGrouponPrice() == null) {
+                return ResponseUtil.fail(401, "拼团价格不能为空");
+            }
+            if (goods.getRetailPrice() != null && goods.getGrouponPrice().compareTo(goods.getRetailPrice()) > 0) {
+                return ResponseUtil.fail(402, "拼团价格不能高于零售价");
+            }
+            if (goods.getGrouponMember() == null || goods.getGrouponMember() < 2) {
+                return ResponseUtil.fail(402, "成团人数不能小于2人");
+            }
+        }
+
         // 商品表里面有一个字段retailPrice记录当前商品的最低价
         BigDecimal retailPrice = new BigDecimal(Integer.MAX_VALUE);
         for (LitemallGoodsProduct product : products) {
