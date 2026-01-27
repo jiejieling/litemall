@@ -45,9 +45,20 @@
 
   <view class="message-box">
     <input class="message-item" bindinput="bindMessageInput" placeholder="如需要，请输入留言" value="{{message}}" />
-  </view>
+   </view>
 
-  <view class="order-box">
+   <view class="groupon-box" wx:if="{{grouponPrice > 0}}">
+     <view class="groupon-item">
+       <view class="l">
+         <text class="name">拼团优惠</text>
+       </view>
+       <view class="r">
+         <text class="txt discount">-￥{{grouponPrice}}元</text>
+       </view>
+     </view>
+   </view>
+
+   <view class="order-box">
     <view class="order-item">
       <view class="l">
         <text class="name">商品合计</text>
