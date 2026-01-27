@@ -553,7 +553,13 @@ Page({
               wx.navigateTo({
                 url: '/pages/checkout/checkout'
               })
-            } catch (e) {}
+            } catch (e) {
+              console.error('设置storage失败:', e);
+              wx.showToast({
+                title: '保存失败',
+                icon: 'none'
+              });
+            }
 
           } else {
             util.showErrorToast(res.errmsg);
@@ -669,26 +675,50 @@ Page({
 
   startGroupon: function() {
     this.hideGrouponModal();
-    wx.setStorageSync('grouponRulesId', this.data.goods.id);
-    wx.setStorageSync('grouponLinkId', 0);
-    this.addFast();
+    try {
+      wx.setStorageSync('grouponRulesId', this.data.goods.id);
+      wx.setStorageSync('grouponLinkId', 0);
+      this.addFast();
+    } catch (e) {
+      console.error('设置拼团信息失败:', e);
+      wx.showToast({
+        title: '保存失败',
+        icon: 'none'
+      });
+    }
   },
 
   joinGroupon: function(e) {
     const grouponId = e.currentTarget.dataset.id;
     this.hideGrouponModal();
-    wx.setStorageSync('grouponRulesId', this.data.goods.id);
-    wx.setStorageSync('grouponLinkId', grouponId);
-    this.addFast();
+    try {
+      wx.setStorageSync('grouponRulesId', this.data.goods.id);
+      wx.setStorageSync('grouponLinkId', grouponId);
+      this.addFast();
+    } catch (e) {
+      console.error('设置拼团信息失败:', e);
+      wx.showToast({
+        title: '保存失败',
+        icon: 'none'
+      });
+    }
   },
 
   buySingle: function() {
-    wx.setStorageSync('grouponRulesId', null);
-    wx.setStorageSync('grouponLinkId', null);
-    this.setData({
-      isGroupon: false
-    });
-    this.addFast();
+    try {
+      wx.setStorageSync('grouponRulesId', null);
+      wx.setStorageSync('grouponLinkId', null);
+      this.setData({
+        isGroupon: false
+      });
+      this.addFast();
+    } catch (e) {
+      console.error('设置购买信息失败:', e);
+      wx.showToast({
+        title: '保存失败',
+        icon: 'none'
+      });
+    }
   },
   closeAttr: function() {
     this.setData({

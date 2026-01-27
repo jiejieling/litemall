@@ -69,6 +69,8 @@ import static org.linlinjava.litemall.wx.util.WxResponseCode.*;
 public class WxOrderService {
     private final Log logger = LogFactory.getLog(WxOrderService.class);
 
+    private static final int MIN_GROUPON_MEMBER = 2;
+
     @Autowired
     private LitemallUserService userService;
     @Autowired
@@ -144,9 +146,9 @@ public class WxOrderService {
 
             LitemallGroupon groupon = grouponService.queryByOrderId(o.getId());
             if (groupon != null) {
-                orderVo.put("isGroupin", true);
+                orderVo.put("isGroupon", true);
             } else {
-                orderVo.put("isGroupin", false);
+                orderVo.put("isGroupon", false);
             }
 
             List<LitemallOrderGoods> orderGoodsList = orderGoodsService.queryByOid(o.getId());
@@ -263,38 +265,50 @@ public class WxOrderService {
         Integer grouponLinkId = JacksonUtil.parseInteger(body, "grouponLinkId");
 
         Integer grouponDiscountMember = null;
-        //如果是团购项目,验证活动是否有效
+        // 如果是团购项目，验证活动是否有效
+        // 支持两种拼团模式：
+        // 1. 新拼团模式：直接在商品上设置拼团信息（goods.isGrouponEnabled=1）
+        // 2. 旧拼团模式：使用 LitemallGrouponRules 表定义拼团规则
         if (grouponRulesId != null && grouponRulesId > 0) {
             LitemallGrouponRules rules = grouponRulesService.findById(grouponRulesId);
             LitemallGoods goods = goodsService.findById(grouponRulesId);
             boolean isNewGroupon = false;
 
+            // 新拼团模式：基于商品表的拼团配置
             if (goods != null && goods.getIsGrouponEnabled() != null && goods.getIsGrouponEnabled() == 1) {
                 isNewGroupon = true;
+                // 验证拼团价格
                 if (goods.getGrouponPrice() == null) {
                     return ResponseUtil.fail(402, "拼团价格未设置");
                 }
+                // 参与已有拼团
                 if (grouponLinkId != null && grouponLinkId > 0) {
                     LitemallGroupon linkGroupon = grouponService.queryById(grouponLinkId);
                     if (linkGroupon == null) {
                         return ResponseUtil.fail(402, "拼团活动不存在");
                     }
                     grouponDiscountMember = goods.getGrouponMember();
+                    // 检查拼团人数是否已满（当前人数 + 1 >= 成团人数）
                     if (grouponService.countGroupon(grouponLinkId) >= goods.getGrouponMember() - 1) {
                         return ResponseUtil.fail(GROUPON_FULL, "团购活动人数已满!");
                     }
+                    // 检查用户是否已参与该拼团
                     if (grouponService.hasJoin(userId, grouponLinkId)) {
                         return ResponseUtil.fail(GROUPON_JOIN, "团购活动已经参加!");
                     }
                 }
             } else if (rules != null) {
+                // 旧拼团模式：基于拼团规则表
                 if (grouponLinkId != null && grouponLinkId > 0) {
+                    // 参与已有拼团，检查人数是否已满
                     if(grouponService.countGroupon(grouponLinkId) >= (rules.getDiscountMember() - 1)){
                         return ResponseUtil.fail(GROUPON_FULL, "团购活动人数已满!");
                     }
+                    // 检查用户是否已参与
                     if(grouponService.hasJoin(userId, grouponLinkId)){
                         return ResponseUtil.fail(GROUPON_JOIN, "团购活动已经参加!");
                     }
+                    // 检查是否是拼团发起人
                     LitemallGroupon groupon = grouponService.queryById(userId, grouponLinkId);
                     if(groupon!=null) {
 		                if(groupon.getCreatorUserId().equals(userId)){

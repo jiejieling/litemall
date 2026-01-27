@@ -25,6 +25,8 @@ import static org.linlinjava.litemall.admin.util.AdminResponseCode.GOODS_NAME_EX
 public class AdminGoodsService {
     private final Log logger = LogFactory.getLog(AdminGoodsService.class);
 
+    private static final int MIN_GROUPON_MEMBER = 2;
+
     @Autowired
     private LitemallGoodsService goodsService;
     @Autowired
@@ -140,6 +142,24 @@ public class AdminGoodsService {
      * （2）但是订单里面的商品信息则是不会更新。
      * 如果订单是未支付订单，此时仍然以旧的价格支付。
      */
+    /**
+     * 验证拼团设置
+     */
+    private Object validateGroupon(LitemallGoods goods) {
+        if (Boolean.TRUE.equals(goods.getIsGrouponEnabled())) {
+            if (goods.getGrouponPrice() == null) {
+                return ResponseUtil.fail(401, "拼团价格不能为空");
+            }
+            if (goods.getRetailPrice() != null && goods.getGrouponPrice().compareTo(goods.getRetailPrice()) > 0) {
+                return ResponseUtil.fail(402, "拼团价格不能高于零售价");
+            }
+            if (goods.getGrouponMember() == null || goods.getGrouponMember() < MIN_GROUPON_MEMBER) {
+                return ResponseUtil.fail(402, "成团人数不能小于" + MIN_GROUPON_MEMBER + "人");
+            }
+        }
+        return null;
+    }
+
     @Transactional
     public Object update(GoodsAllinone goodsAllinone) {
         Object error = validate(goodsAllinone);
@@ -156,29 +176,21 @@ public class AdminGoodsService {
         String url = qCodeService.createGoodShareImage(goods.getId().toString(), goods.getPicUrl(), goods.getName());
         goods.setShareUrl(url);
 
-        // 验证拼团设置
-        if (goods.getIsGrouponEnabled() != null && goods.getIsGrouponEnabled() == 1) {
-            if (goods.getGrouponPrice() == null) {
-                return ResponseUtil.fail(401, "拼团价格不能为空");
-            }
-            if (goods.getRetailPrice() != null && goods.getGrouponPrice().compareTo(goods.getRetailPrice()) > 0) {
-                return ResponseUtil.fail(402, "拼团价格不能高于零售价");
-            }
-            if (goods.getGrouponMember() == null || goods.getGrouponMember() < 2) {
-                return ResponseUtil.fail(402, "成团人数不能小于2人");
-            }
+        Object grouponError = validateGroupon(goods);
+        if (grouponError != null) {
+            return grouponError;
         }
 
         // 商品表里面有一个字段retailPrice记录当前商品的最低价
-        BigDecimal retailPrice = new BigDecimal(Integer.MAX_VALUE);
+        BigDecimal retailPrice = null;
         for (LitemallGoodsProduct product : products) {
             BigDecimal productPrice = product.getPrice();
-            if(retailPrice.compareTo(productPrice) == 1){
+            if (retailPrice == null || retailPrice.compareTo(productPrice) > 0){
                 retailPrice = productPrice;
             }
         }
         goods.setRetailPrice(retailPrice);
-        
+
         // 商品基本信息表litemall_goods
         if (goodsService.updateById(goods) == 0) {
             throw new RuntimeException("更新数据失败");
@@ -253,17 +265,9 @@ public class AdminGoodsService {
         LitemallGoodsSpecification[] specifications = goodsAllinone.getSpecifications();
         LitemallGoodsProduct[] products = goodsAllinone.getProducts();
 
-        // 验证拼团设置
-        if (goods.getIsGrouponEnabled() != null && goods.getIsGrouponEnabled() == 1) {
-            if (goods.getGrouponPrice() == null) {
-                return ResponseUtil.fail(401, "拼团价格不能为空");
-            }
-            if (goods.getRetailPrice() != null && goods.getGrouponPrice().compareTo(goods.getRetailPrice()) > 0) {
-                return ResponseUtil.fail(402, "拼团价格不能高于零售价");
-            }
-            if (goods.getGrouponMember() == null || goods.getGrouponMember() < 2) {
-                return ResponseUtil.fail(402, "成团人数不能小于2人");
-            }
+        Object grouponError = validateGroupon(goods);
+        if (grouponError != null) {
+            return grouponError;
         }
 
         String name = goods.getName();
@@ -272,10 +276,10 @@ public class AdminGoodsService {
         }
 
         // 商品表里面有一个字段retailPrice记录当前商品的最低价
-        BigDecimal retailPrice = new BigDecimal(Integer.MAX_VALUE);
+        BigDecimal retailPrice = null;
         for (LitemallGoodsProduct product : products) {
             BigDecimal productPrice = product.getPrice();
-            if(retailPrice.compareTo(productPrice) == 1){
+            if (retailPrice == null || retailPrice.compareTo(productPrice) > 0){
                 retailPrice = productPrice;
             }
         }

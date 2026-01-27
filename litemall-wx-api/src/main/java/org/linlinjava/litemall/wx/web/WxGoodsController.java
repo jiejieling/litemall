@@ -76,11 +76,11 @@ public class WxGoodsController {
 	@Autowired
 	private LitemallGrouponService grouponService;
 
-	private final static ArrayBlockingQueue<Runnable> WORK_QUEUE = new ArrayBlockingQueue<>(9);
+	private final static ArrayBlockingQueue<Runnable> WORK_QUEUE = new ArrayBlockingQueue<>(100);
 
 	private final static RejectedExecutionHandler HANDLER = new ThreadPoolExecutor.CallerRunsPolicy();
 
-	private static ThreadPoolExecutor executorService = new ThreadPoolExecutor(16, 16, 1000, TimeUnit.MILLISECONDS, WORK_QUEUE, HANDLER);
+	private static ThreadPoolExecutor executorService = new ThreadPoolExecutor(8, 16, 60, TimeUnit.SECONDS, WORK_QUEUE, HANDLER);
 
 	/**
 	 * 商品详情
@@ -192,21 +192,22 @@ public class WxGoodsController {
 			data.put("groupon", grouponRulesCallableTask.get());
 			data.put("share", SystemConfig.isAutoCreateShareImage());
 
-			if (info.getIsGrouponEnabled() != null && info.getIsGrouponEnabled() == 1) {
-				List<LitemallGroupon> activeGroupons = grouponService.queryActiveGrouponByGoodsId(id);
-				data.put("activeGrouponList", activeGroupons);
-				data.put("isGrouponEnabled", true);
-				data.put("grouponPrice", info.getGrouponPrice());
-				data.put("grouponMember", info.getGrouponMember());
-				data.put("grouponExpire", info.getGrouponExpire());
-			} else {
-				data.put("isGrouponEnabled", false);
-				data.put("activeGrouponList", new ArrayList<>());
-			}
+		if (Boolean.TRUE.equals(info.getIsGrouponEnabled())) {
+			List<LitemallGroupon> activeGroupons = grouponService.queryActiveGrouponByGoodsId(id);
+			data.put("activeGrouponList", activeGroupons);
+			data.put("isGrouponEnabled", true);
+			data.put("grouponPrice", info.getGrouponPrice());
+			data.put("grouponMember", info.getGrouponMember());
+			data.put("grouponExpire", info.getGrouponExpire());
+		} else {
+			data.put("isGrouponEnabled", false);
+			data.put("activeGrouponList", new ArrayList<>());
+		}
 
 		}
 		catch (Exception e) {
-			e.printStackTrace();
+			logger.error("获取商品详情失败, goodsId=" + id, e);
+			return ResponseUtil.fail(502, "获取商品详情失败");
 		}
 
 		//商品分享图片地址
