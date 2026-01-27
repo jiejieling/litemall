@@ -264,89 +264,6 @@ public class WxOrderService {
         Integer grouponRulesId = JacksonUtil.parseInteger(body, "grouponRulesId");
         Integer grouponLinkId = JacksonUtil.parseInteger(body, "grouponLinkId");
 
-        if (grouponRulesId != null && grouponRulesId > 0) {
-            grouponGoods = goodsService.findById(grouponRulesId);
-            LitemallGrouponRules grouponRules = grouponRulesService.findById(grouponRulesId);
-            boolean isNewGroupon = false;
-
-            // 新拼团模式：基于商品表的拼团配置（折扣比例）
-            if (grouponGoods != null && grouponGoods.getIsGrouponEnabled() != null && grouponGoods.getIsGrouponEnabled() == 1) {
-                isNewGroupon = true;
-                if (grouponGoods.getGrouponDiscount() == null || grouponGoods.getGrouponDiscount() < 1 || grouponGoods.getGrouponDiscount() > 99) {
-                    return ResponseUtil.fail(402, "拼团折扣设置错误");
-                }
-                // 参与已有拼团
-                if (grouponLinkId != null && grouponLinkId > 0) {
-                    LitemallGroupon linkGroupon = grouponService.queryById(grouponLinkId);
-                    if (linkGroupon == null) {
-                        return ResponseUtil.fail(402, "拼团活动不存在");
-                    }
-                    grouponDiscountMember = grouponGoods.getGrouponMember();
-                    // 检查拼团人数是否已满（当前人数 + 1 >= 成团人数）
-                    if (grouponService.countGroupon(grouponLinkId) >= grouponGoods.getGrouponMember() - 1) {
-                        return ResponseUtil.fail(GROUPON_FULL, "团购活动人数已满!");
-                    }
-                    // 检查用户是否已参与该拼团
-                    if (grouponService.hasJoin(userId, grouponLinkId)) {
-                        return ResponseUtil.fail(GROUPON_JOIN, "团购活动已经参加!");
-                    }
-                }
-            } else if (grouponRules != null) {
-                // 旧拼团模式：基于拼团规则表（固定优惠金额）
-                if (grouponLinkId != null && grouponLinkId > 0) {
-                    // 参与已有拼团，检查人数是否已满
-                    if(grouponService.countGroupon(grouponLinkId) >= (rules.getDiscountMember() - 1)){
-                        return ResponseUtil.fail(GROUPON_FULL, "团购活动人数已满!");
-                    }
-                    // 检查用户是否已参与
-                    if(grouponService.hasJoin(userId, grouponLinkId)){
-                        return ResponseUtil.fail(GROUPON_JOIN, "团购活动已经参加!");
-                    }
-                }
-            } else {
-                return ResponseUtil.badArgument();
-            }
-        }
-                // 参与已有拼团
-                if (grouponLinkId != null && grouponLinkId > 0) {
-                    LitemallGroupon linkGroupon = grouponService.queryById(grouponLinkId);
-                    if (linkGroupon == null) {
-                        return ResponseUtil.fail(402, "拼团活动不存在");
-                    }
-                    grouponDiscountMember = goods.getGrouponMember();
-                    // 检查拼团人数是否已满（当前人数 + 1 >= 成团人数）
-                    if (grouponService.countGroupon(grouponLinkId) >= goods.getGrouponMember() - 1) {
-                        return ResponseUtil.fail(GROUPON_FULL, "团购活动人数已满!");
-                    }
-                    // 检查用户是否已参与该拼团
-                    if (grouponService.hasJoin(userId, grouponLinkId)) {
-                        return ResponseUtil.fail(GROUPON_JOIN, "团购活动已经参加!");
-                    }
-                }
-            } else if (rules != null) {
-                // 旧拼团模式：基于拼团规则表
-                if (grouponLinkId != null && grouponLinkId > 0) {
-                    // 参与已有拼团，检查人数是否已满
-                    if(grouponService.countGroupon(grouponLinkId) >= (rules.getDiscountMember() - 1)){
-                        return ResponseUtil.fail(GROUPON_FULL, "团购活动人数已满!");
-                    }
-                    // 检查用户是否已参与
-                    if(grouponService.hasJoin(userId, grouponLinkId)){
-                        return ResponseUtil.fail(GROUPON_JOIN, "团购活动已经参加!");
-                    }
-                    // 检查是否是拼团发起人
-                    LitemallGroupon groupon = grouponService.queryById(userId, grouponLinkId);
-                    if(groupon!=null) {
-		                if(groupon.getCreatorUserId().equals(userId)){
-		                    return ResponseUtil.fail(GROUPON_JOIN, "团购活动已经参加!");
-		                }
-                    }
-                }
-            } else {
-                return ResponseUtil.badArgument();
-            }
-        }
-
         if (cartId == null || addressId == null || couponId == null) {
             return ResponseUtil.badArgument();
         }
@@ -359,17 +276,51 @@ public class WxOrderService {
 
         // 团购优惠
         BigDecimal grouponPrice = new BigDecimal(0);
-        LitemallGrouponRules grouponRules = grouponRulesService.findById(grouponRulesId);
+        Integer grouponDiscountMember = 0;
+        LitemallGrouponRules grouponRules = null;
         LitemallGoods grouponGoods = null;
         boolean isGrouponOrder = false;
 
         if (grouponRulesId != null && grouponRulesId > 0) {
+            grouponRules = grouponRulesService.findById(grouponRulesId);
             grouponGoods = goodsService.findById(grouponRulesId);
+
             if (grouponGoods != null && grouponGoods.getIsGrouponEnabled() != null && grouponGoods.getIsGrouponEnabled() == 1) {
                 isGrouponOrder = true;
-                grouponPrice = grouponGoods.getRetailPrice().subtract(grouponGoods.getGrouponPrice());
+                grouponDiscountMember = grouponGoods.getGrouponMember();
+                if (grouponGoods.getGrouponDiscount() == null || grouponGoods.getGrouponDiscount() < 1 || grouponGoods.getGrouponDiscount() > 99) {
+                    return ResponseUtil.fail(402, "拼团折扣设置错误");
+                }
+                if (grouponLinkId != null && grouponLinkId > 0) {
+                    LitemallGroupon linkGroupon = grouponService.queryById(grouponLinkId);
+                    if (linkGroupon == null) {
+                        return ResponseUtil.fail(402, "拼团活动不存在");
+                    }
+                    if (grouponService.countGroupon(grouponLinkId) >= grouponGoods.getGrouponMember() - 1) {
+                        return ResponseUtil.fail(GROUPON_FULL, "团购活动人数已满!");
+                    }
+                    if (grouponService.hasJoin(userId, grouponLinkId)) {
+                        return ResponseUtil.fail(GROUPON_JOIN, "团购活动已经参加!");
+                    }
+                }
             } else if (grouponRules != null) {
                 grouponPrice = grouponRules.getDiscount();
+                if (grouponLinkId != null && grouponLinkId > 0) {
+                    if(grouponService.countGroupon(grouponLinkId) >= (grouponRules.getDiscountMember() - 1)){
+                        return ResponseUtil.fail(GROUPON_FULL, "团购活动人数已满!");
+                    }
+                    if(grouponService.hasJoin(userId, grouponLinkId)){
+                        return ResponseUtil.fail(GROUPON_JOIN, "团购活动已经参加!");
+                    }
+                    LitemallGroupon groupon = grouponService.queryById(userId, grouponLinkId);
+                    if(groupon!=null) {
+		                if(groupon.getCreatorUserId().equals(userId)){
+		                    return ResponseUtil.fail(GROUPON_JOIN, "团购活动已经参加!");
+		                }
+                    }
+                }
+            } else {
+                return ResponseUtil.badArgument();
             }
         }
 
@@ -391,14 +342,14 @@ public class WxOrderService {
              if (isGrouponOrder && grouponGoods != null) {
                  BigDecimal discount = new BigDecimal(grouponGoods.getGrouponDiscount());
                  BigDecimal originalPrice = checkGoods.getPrice().multiply(new BigDecimal(checkGoods.getNumber()));
-                 BigDecimal grouponPrice = originalPrice.multiply(discount).divide(new BigDecimal(100), 2, BigDecimal.ROUND_HALF_UP);
-                 checkedGoodsPrice = checkedGoodsPrice.add(grouponPrice);
+                 BigDecimal discountedPrice = originalPrice.multiply(discount).divide(new BigDecimal(100), 2, BigDecimal.ROUND_HALF_UP);
+                 checkedGoodsPrice = checkedGoodsPrice.add(discountedPrice);
              } else if (grouponRules != null && grouponRules.getGoodsId().equals(checkGoods.getGoodsId())) {
                  checkedGoodsPrice = checkedGoodsPrice.add(checkGoods.getPrice().subtract(grouponPrice).multiply(new BigDecimal(checkGoods.getNumber())));
-             } else {
-                 checkedGoodsPrice = checkedGoodsPrice.add(checkGoods.getPrice().multiply(new BigDecimal(checkGoods.getNumber())));
-             }
-         }
+              } else {
+                  checkedGoodsPrice = checkedGoodsPrice.add(checkGoods.getPrice().multiply(new BigDecimal(checkGoods.getNumber())));
+              }
+          }
 
         // 获取可用的优惠券信息
         // 使用优惠券减免的金额

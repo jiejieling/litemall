@@ -159,15 +159,6 @@ public class AdminGoodsService {
         }
         return null;
     }
-            if (goods.getRetailPrice() != null && goods.getGrouponPrice().compareTo(goods.getRetailPrice()) > 0) {
-                return ResponseUtil.fail(402, "拼团价格不能高于零售价");
-            }
-            if (goods.getGrouponMember() == null || goods.getGrouponMember() < MIN_GROUPON_MEMBER) {
-                return ResponseUtil.fail(402, "成团人数不能小于" + MIN_GROUPON_MEMBER + "人");
-            }
-        }
-        return null;
-    }
 
     @Transactional
     public Object update(GoodsAllinone goodsAllinone) {
