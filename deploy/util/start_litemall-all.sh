@@ -7,8 +7,6 @@
 # 3. 编译litemall-all模块，然后拷贝到docker/litemall
 
 DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )" >/dev/null && pwd )"
-cd $DIR/../..
-LITEMALL_HOME=$PWD
-echo "LITEMALL_HOME $LITEMALL_HOME"
+cd $DIR/../litemall
 
-java -jar $LITEMALL_HOME/litemall-all/target/litemall-all-*-exec.jar
+java -jar litemall.jar
