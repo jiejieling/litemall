@@ -11,6 +11,7 @@ import org.springframework.stereotype.Service;
 import javax.annotation.Resource;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.stream.Collectors;
 
 @Service
 public class LitemallGrouponService {
@@ -158,5 +159,24 @@ public class LitemallGrouponService {
         LitemallGrouponExample example = new LitemallGrouponExample();
         example.or().andRulesIdEqualTo(grouponRuleId).andDeletedEqualTo(false);
         return mapper.selectByExample(example);
+    }
+
+    public List<LitemallGroupon> queryActiveGrouponByGoodsId(Integer goodsId) {
+        LitemallGrouponExample example = new LitemallGrouponExample();
+        example.createCriteria()
+            .andStatusEqualTo(GrouponConstant.STATUS_ON)
+            .andRulesIdEqualTo(goodsId)
+            .andGrouponIdEqualTo(0)
+            .andDeletedEqualTo(false);
+        example.setOrderByClause("creator_user_time DESC");
+        List<LitemallGroupon> list = mapper.selectByExample(example);
+        return list.stream()
+            .filter(g -> {
+                if (g.getCreatorUserTime() == null) return false;
+                LocalDateTime expireTime = g.getCreatorUserTime().plusHours(24);
+                return LocalDateTime.now().isBefore(expireTime);
+            })
+            .limit(3)
+            .collect(Collectors.toList());
     }
 }

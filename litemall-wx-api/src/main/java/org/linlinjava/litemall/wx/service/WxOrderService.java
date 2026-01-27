@@ -92,6 +92,8 @@ public class WxOrderService {
     @Autowired
     private LitemallGrouponService grouponService;
     @Autowired
+    private LitemallGoodsService goodsService;
+    @Autowired
     private QCodeService qCodeService;
     @Autowired
     private ExpressService expressService;
@@ -260,44 +262,48 @@ public class WxOrderService {
         Integer grouponRulesId = JacksonUtil.parseInteger(body, "grouponRulesId");
         Integer grouponLinkId = JacksonUtil.parseInteger(body, "grouponLinkId");
 
+        Integer grouponDiscountMember = null;
         //如果是团购项目,验证活动是否有效
         if (grouponRulesId != null && grouponRulesId > 0) {
             LitemallGrouponRules rules = grouponRulesService.findById(grouponRulesId);
-            //找不到记录
-            if (rules == null) {
-                return ResponseUtil.badArgument();
-            }
-            //团购规则已经过期
-            if (rules.getStatus().equals(GrouponConstant.RULE_STATUS_DOWN_EXPIRE)) {
-                return ResponseUtil.fail(GROUPON_EXPIRED, "团购已过期!");
-            }
-            //团购规则已经下线
-            if (rules.getStatus().equals(GrouponConstant.RULE_STATUS_DOWN_ADMIN)) {
-                return ResponseUtil.fail(GROUPON_OFFLINE, "团购已下线!");
-            }
+            LitemallGoods goods = goodsService.findById(grouponRulesId);
+            boolean isNewGroupon = false;
 
-            if (grouponLinkId != null && grouponLinkId > 0) {
-                //团购人数已满
-                if(grouponService.countGroupon(grouponLinkId) >= (rules.getDiscountMember() - 1)){
-                    return ResponseUtil.fail(GROUPON_FULL, "团购活动人数已满!");
+            if (goods != null && goods.getIsGrouponEnabled() != null && goods.getIsGrouponEnabled() == 1) {
+                isNewGroupon = true;
+                if (goods.getGrouponPrice() == null) {
+                    return ResponseUtil.fail(402, "拼团价格未设置");
                 }
-                // NOTE
-                // 这里业务方面允许用户多次开团，以及多次参团，
-                // 但是会限制以下两点：
-                // （1）不允许参加已经加入的团购
-                if(grouponService.hasJoin(userId, grouponLinkId)){
-                    return ResponseUtil.fail(GROUPON_JOIN, "团购活动已经参加!");
+                if (grouponLinkId != null && grouponLinkId > 0) {
+                    LitemallGroupon linkGroupon = grouponService.queryById(grouponLinkId);
+                    if (linkGroupon == null) {
+                        return ResponseUtil.fail(402, "拼团活动不存在");
+                    }
+                    grouponDiscountMember = goods.getGrouponMember();
+                    if (grouponService.countGroupon(grouponLinkId) >= goods.getGrouponMember() - 1) {
+                        return ResponseUtil.fail(GROUPON_FULL, "团购活动人数已满!");
+                    }
+                    if (grouponService.hasJoin(userId, grouponLinkId)) {
+                        return ResponseUtil.fail(GROUPON_JOIN, "团购活动已经参加!");
+                    }
                 }
-                // （2）不允许参加自己开团的团购
-                LitemallGroupon groupon = grouponService.queryById(userId, grouponLinkId);
-                // if(groupon.getCreatorUserId().equals(userId)){
-                //     return ResponseUtil.fail(GROUPON_JOIN, "团购活动已经参加!");
-                // }
-                if(groupon!=null) {
-	                if(groupon.getCreatorUserId().equals(userId)){
-	                    return ResponseUtil.fail(GROUPON_JOIN, "团购活动已经参加!");
-	                }
+            } else if (rules != null) {
+                if (grouponLinkId != null && grouponLinkId > 0) {
+                    if(grouponService.countGroupon(grouponLinkId) >= (rules.getDiscountMember() - 1)){
+                        return ResponseUtil.fail(GROUPON_FULL, "团购活动人数已满!");
+                    }
+                    if(grouponService.hasJoin(userId, grouponLinkId)){
+                        return ResponseUtil.fail(GROUPON_JOIN, "团购活动已经参加!");
+                    }
+                    LitemallGroupon groupon = grouponService.queryById(userId, grouponLinkId);
+                    if(groupon!=null) {
+		                if(groupon.getCreatorUserId().equals(userId)){
+		                    return ResponseUtil.fail(GROUPON_JOIN, "团购活动已经参加!");
+		                }
+                    }
                 }
+            } else {
+                return ResponseUtil.badArgument();
             }
         }
 
@@ -314,8 +320,17 @@ public class WxOrderService {
         // 团购优惠
         BigDecimal grouponPrice = new BigDecimal(0);
         LitemallGrouponRules grouponRules = grouponRulesService.findById(grouponRulesId);
-        if (grouponRules != null) {
-            grouponPrice = grouponRules.getDiscount();
+        LitemallGoods grouponGoods = null;
+        boolean isGrouponOrder = false;
+
+        if (grouponRulesId != null && grouponRulesId > 0) {
+            grouponGoods = goodsService.findById(grouponRulesId);
+            if (grouponGoods != null && grouponGoods.getIsGrouponEnabled() != null && grouponGoods.getIsGrouponEnabled() == 1) {
+                isGrouponOrder = true;
+                grouponPrice = grouponGoods.getRetailPrice().subtract(grouponGoods.getGrouponPrice());
+            } else if (grouponRules != null) {
+                grouponPrice = grouponRules.getDiscount();
+            }
         }
 
         // 货品价格
@@ -332,8 +347,9 @@ public class WxOrderService {
         }
         BigDecimal checkedGoodsPrice = new BigDecimal(0);
         for (LitemallCart checkGoods : checkedGoodsList) {
-            //  只有当团购规格商品ID符合才进行团购优惠
-            if (grouponRules != null && grouponRules.getGoodsId().equals(checkGoods.getGoodsId())) {
+            if (isGrouponOrder && grouponGoods != null && grouponGoods.getId().equals(checkGoods.getGoodsId())) {
+                checkedGoodsPrice = checkedGoodsPrice.add(grouponGoods.getGrouponPrice().multiply(new BigDecimal(checkGoods.getNumber())));
+            } else if (grouponRules != null && grouponRules.getGoodsId().equals(checkGoods.getGoodsId())) {
                 checkedGoodsPrice = checkedGoodsPrice.add(checkGoods.getPrice().subtract(grouponPrice).multiply(new BigDecimal(checkGoods.getNumber())));
             } else {
                 checkedGoodsPrice = checkedGoodsPrice.add(checkGoods.getPrice().multiply(new BigDecimal(checkGoods.getNumber())));
@@ -453,20 +469,34 @@ public class WxOrderService {
             groupon.setUserId(userId);
             groupon.setRulesId(grouponRulesId);
 
-            //参与者
-            if (grouponLinkId != null && grouponLinkId > 0) {
-                //参与的团购记录
-                LitemallGroupon baseGroupon = grouponService.queryById(grouponLinkId);
-                groupon.setCreatorUserId(baseGroupon.getCreatorUserId());
-                groupon.setGrouponId(grouponLinkId);
-                groupon.setShareUrl(baseGroupon.getShareUrl());
-                grouponService.createGroupon(groupon);
-            } else {
-                groupon.setCreatorUserId(userId);
-                groupon.setCreatorUserTime(LocalDateTime.now());
-                groupon.setGrouponId(0);
-                grouponService.createGroupon(groupon);
-                grouponLinkId = groupon.getId();
+            if (isGrouponOrder && grouponGoods != null) {
+                if (grouponLinkId != null && grouponLinkId > 0) {
+                    LitemallGroupon baseGroupon = grouponService.queryById(grouponLinkId);
+                    groupon.setCreatorUserId(baseGroupon.getCreatorUserId());
+                    groupon.setCreatorUserTime(baseGroupon.getCreatorUserTime());
+                    groupon.setGrouponId(grouponLinkId);
+                    grouponService.createGroupon(groupon);
+                } else {
+                    groupon.setCreatorUserId(userId);
+                    groupon.setCreatorUserTime(LocalDateTime.now());
+                    groupon.setGrouponId(0);
+                    grouponService.createGroupon(groupon);
+                    grouponLinkId = groupon.getId();
+                }
+            } else if (grouponRules != null) {
+                if (grouponLinkId != null && grouponLinkId > 0) {
+                    LitemallGroupon baseGroupon = grouponService.queryById(grouponLinkId);
+                    groupon.setCreatorUserId(baseGroupon.getCreatorUserId());
+                    groupon.setGrouponId(grouponLinkId);
+                    groupon.setShareUrl(baseGroupon.getShareUrl());
+                    grouponService.createGroupon(groupon);
+                } else {
+                    groupon.setCreatorUserId(userId);
+                    groupon.setCreatorUserTime(LocalDateTime.now());
+                    groupon.setGrouponId(0);
+                    grouponService.createGroupon(groupon);
+                    grouponLinkId = groupon.getId();
+                }
             }
         }
 
