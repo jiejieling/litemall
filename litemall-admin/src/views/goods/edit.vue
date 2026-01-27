@@ -97,8 +97,9 @@
         <el-form-item :label="$t('goods_edit.form.detail')">
           <editor v-model="goods.detail" :init="editorInit" />
         </el-form-item>
-      </el-form>
-    </el-card>
+      </el-form></el-card>
+
+    <groupon-form :goods="goods" />
 
     <el-card class="box-card">
       <h3>{{ $t('goods_edit.section.specifications') }}</h3>
@@ -296,10 +297,11 @@ import { createStorage, uploadPath } from '@/api/storage'
 import Editor from '@tinymce/tinymce-vue'
 import { MessageBox } from 'element-ui'
 import { getToken } from '@/utils/auth'
+import GrouponForm from '@/components/GrouponForm'
 
 export default {
   name: 'GoodsEdit',
-  components: { Editor },
+  components: { Editor, GrouponForm },
   data() {
     return {
       uploadPath,
@@ -330,7 +332,38 @@ export default {
       attributeForm: { attribute: '', value: '' },
       attributes: [],
       rules: {
-        name: [{ required: true, message: '商品名称不能为空', trigger: 'blur' }]
+        name: [{ required: true, message: '商品名称不能为空', trigger: 'blur' }],
+        grouponPrice: [
+          { validator: (rule, value, callback) => {
+            if (this.goods.isGrouponEnabled === 1 && (value === null || value === undefined || value === '')) {
+              callback(new Error('拼团价格不能为空'))
+            } else if (value && value <= 0) {
+              callback(new Error('价格必须大于0'))
+            } else {
+              callback()
+            }
+          }, trigger: 'blur' }
+        ],
+        grouponMember: [
+          { validator: (rule, value, callback) => {
+            if (this.goods.isGrouponEnabled === 1 && (value === null || value === undefined || value === '')) {
+              callback(new Error('请选择成团人数'))
+            } else {
+              callback()
+            }
+          }, trigger: 'change' }
+        ],
+        grouponExpire: [
+          { validator: (rule, value, callback) => {
+            if (this.goods.isGrouponEnabled === 1 && (value === null || value === undefined || value === '')) {
+              callback(new Error('请输入有效期'))
+            } else if (value && (value < 1 || value > 168)) {
+              callback(new Error('有效期为1-168小时'))
+            } else {
+              callback()
+            }
+          }, trigger: 'blur' }
+        ]
       },
       editorInit: {
         language: 'zh_CN',
@@ -392,6 +425,16 @@ export default {
         }
         if (this.goods.keywords === '') {
           this.goods.keywords = null
+        }
+        // 初始化拼团字段
+        if (this.goods.isGrouponEnabled === null || this.goods.isGrouponEnabled === undefined) {
+          this.goods.isGrouponEnabled = 0
+        }
+        if (this.goods.grouponMember === null || this.goods.grouponMember === undefined) {
+          this.goods.grouponMember = 2
+        }
+        if (this.goods.grouponExpire === null || this.goods.grouponExpire === undefined) {
+          this.goods.grouponExpire = 24
         }
         this.specifications = response.data.data.specifications
         this.products = response.data.data.products

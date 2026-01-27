@@ -101,8 +101,10 @@
         <el-form-item :label="$t('goods_edit.form.detail')">
           <editor v-model="goods.detail" :init="editorInit" />
         </el-form-item>
-      </el-form>
-    </el-card>
+      </el-form></el-card>
+
+    <!-- 拼团设置 -->
+    <groupon-form :goods="goods" />
 
     <el-card class="box-card">
       <h3>{{ $t('goods_edit.section.specifications') }}</h3>
@@ -342,10 +344,11 @@ import { createStorage, uploadPath } from '@/api/storage'
 import Editor from '@tinymce/tinymce-vue'
 import { MessageBox } from 'element-ui'
 import { getToken } from '@/utils/auth'
+import GrouponForm from '@/components/GrouponForm'
 
 export default {
   name: 'GoodsCreate',
-  components: { Editor },
+  components: { Editor, GrouponForm },
 
   data() {
     return {
@@ -355,7 +358,7 @@ export default {
       keywords: [],
       categoryList: [],
       brandList: [],
-      goods: { picUrl: '', gallery: [], isHot: false, isNew: true, isOnSale: true },
+      goods: { picUrl: '', gallery: [], isHot: false, isNew: true, isOnSale: true, isGrouponEnabled: 0, grouponPrice: null, grouponMember: 2, grouponExpire: 24 },
       specVisiable: false,
       specForm: { specification: '', value: '', picUrl: '' },
       multipleSpec: false,
@@ -368,7 +371,38 @@ export default {
       attributes: [],
       rules: {
         goodsSn: [{ required: true, message: '商品编号不能为空', trigger: 'blur' }],
-        name: [{ required: true, message: '商品名称不能为空', trigger: 'blur' }]
+        name: [{ required: true, message: '商品名称不能为空', trigger: 'blur' }],
+        grouponPrice: [
+          { validator: (rule, value, callback) => {
+            if (this.goods.isGrouponEnabled === 1 && (value === null || value === undefined || value === '')) {
+              callback(new Error('拼团价格不能为空'))
+            } else if (value && value <= 0) {
+              callback(new Error('价格必须大于0'))
+            } else {
+              callback()
+            }
+          }, trigger: 'blur' }
+        ],
+        grouponMember: [
+          { validator: (rule, value, callback) => {
+            if (this.goods.isGrouponEnabled === 1 && (value === null || value === undefined || value === '')) {
+              callback(new Error('请选择成团人数'))
+            } else {
+              callback()
+            }
+          }, trigger: 'change' }
+        ],
+        grouponExpire: [
+          { validator: (rule, value, callback) => {
+            if (this.goods.isGrouponEnabled === 1 && (value === null || value === undefined || value === '')) {
+              callback(new Error('请输入有效期'))
+            } else if (value && (value < 1 || value > 168)) {
+              callback(new Error('有效期为1-168小时'))
+            } else {
+              callback()
+            }
+          }, trigger: 'blur' }
+        ]
       },
       editorInit: {
         language: 'zh_CN',
