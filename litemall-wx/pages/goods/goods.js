@@ -9,8 +9,8 @@ Page({
     canShare: false,
     id: 0,
     goods: {},
-    groupon: [], //该商品支持的团购规格
-    grouponLink: {}, //参与的团购
+    groupon: [],
+    grouponLink: {},
     attribute: [],
     issueList: [],
     comment: [],
@@ -29,9 +29,15 @@ Page({
     openShare: false,
     collect: false,
     shareImage: '',
-    isGroupon: false, //标识是否是一个参团购买
+    isGroupon: false,
     soldout: false,
-    canWrite: false, //用户是否获取了保存相册的权限
+    canWrite: false,
+    isGrouponEnabled: false,
+    grouponPrice: 0,
+    grouponMember: 2,
+    grouponExpire: 24,
+    activeGrouponList: [],
+    showGrouponModal: false
   },
 
   // 页面分享
@@ -171,7 +177,11 @@ Page({
           checkedSpecPrice: res.data.info.retailPrice,
           groupon: res.data.groupon,
           canShare: res.data.share,
-          //选择规格时，默认展示第一张图片
+          isGrouponEnabled: res.data.isGrouponEnabled,
+          activeGrouponList: res.data.activeGrouponList || [],
+          grouponPrice: res.data.grouponPrice || 0,
+          grouponMember: res.data.grouponMember || 2,
+          grouponExpire: res.data.grouponExpire || 24,
           tmpPicUrl: _tmpPicUrl
         });
 
@@ -643,6 +653,42 @@ Page({
         openAttr: !this.data.openAttr
       });
     }
+  },
+
+  showGrouponModal: function() {
+    this.setData({
+      showGrouponModal: true
+    });
+  },
+
+  hideGrouponModal: function() {
+    this.setData({
+      showGrouponModal: false
+    });
+  },
+
+  startGroupon: function() {
+    this.hideGrouponModal();
+    wx.setStorageSync('grouponRulesId', this.data.goods.id);
+    wx.setStorageSync('grouponLinkId', 0);
+    this.addFast();
+  },
+
+  joinGroupon: function(e) {
+    const grouponId = e.currentTarget.dataset.id;
+    this.hideGrouponModal();
+    wx.setStorageSync('grouponRulesId', this.data.goods.id);
+    wx.setStorageSync('grouponLinkId', grouponId);
+    this.addFast();
+  },
+
+  buySingle: function() {
+    wx.setStorageSync('grouponRulesId', null);
+    wx.setStorageSync('grouponLinkId', null);
+    this.setData({
+      isGroupon: false
+    });
+    this.addFast();
   },
   closeAttr: function() {
     this.setData({
