@@ -145,7 +145,7 @@
     -->
     id, goods_sn, `name`, category_id, brand_id, gallery, keywords, brief, is_on_sale,
     sort_order, pic_url, share_url, is_new, is_hot, unit, counter_price, retail_price,
-    is_groupon_enabled, groupon_price, groupon_member, groupon_expire,
+    is_groupon_enabled, groupon_discount, groupon_member, groupon_expire,
     add_time, update_time, deleted
   </sql>
   <sql id="Blob_Column_List">
@@ -378,8 +378,8 @@
       <if test="isGrouponEnabled != null">
         is_groupon_enabled,
       </if>
-      <if test="grouponPrice != null">
-        groupon_price,
+      <if test="grouponDiscount != null">
+        groupon_discount,
       </if>
       <if test="grouponMember != null">
         groupon_member,
@@ -546,8 +546,8 @@
       <if test="record.isGrouponEnabled != null">
         is_groupon_enabled = #{record.isGrouponEnabled,jdbcType=BIT},
       </if>
-      <if test="record.grouponPrice != null">
-        groupon_price = #{record.grouponPrice,jdbcType=DECIMAL},
+      <if test="record.grouponDiscount != null">
+        groupon_discount = #{record.grouponDiscount,jdbcType=INTEGER},
       </if>
       <if test="record.grouponMember != null">
         groupon_member = #{record.grouponMember,jdbcType=INTEGER},
@@ -691,8 +691,8 @@
       <if test="isGrouponEnabled != null">
         is_groupon_enabled = #{isGrouponEnabled,jdbcType=BIT},
       </if>
-      <if test="grouponPrice != null">
-        groupon_price = #{grouponPrice,jdbcType=DECIMAL},
+      <if test="grouponDiscount != null">
+        groupon_discount = #{grouponDiscount,jdbcType=INTEGER},
       </if>
       <if test="grouponMember != null">
         groupon_member = #{grouponMember,jdbcType=INTEGER},

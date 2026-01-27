@@ -33,7 +33,7 @@ Page({
     soldout: false,
     canWrite: false,
     isGrouponEnabled: false,
-    grouponPrice: 0,
+    grouponDiscount: 0,
     grouponMember: 2,
     grouponExpire: 24,
     activeGrouponList: [],
@@ -388,16 +388,22 @@ Page({
         return;
       }
 
-      let checkedProduct = checkedProductArray[0];
-      //console.log("checkedProduct: "+checkedProduct.url);
-      if (checkedProduct.number > 0) {
-        this.setData({
-          checkedSpecPrice: checkedProduct.price,
-          tmpPicUrl: checkedProduct.url,
-          soldout: false
-        });
-      } else {
-        this.setData({
+       let checkedProduct = checkedProductArray[0];
+       //console.log("checkedProduct: "+checkedProduct.url);
+       if (checkedProduct.number > 0) {
+         // 如果开启了拼团，计算拼团价格
+         let finalPrice = checkedProduct.price;
+         if (this.data.isGrouponEnabled && this.data.grouponDiscount > 0) {
+           finalPrice = (checkedProduct.price * this.data.grouponDiscount / 100).toFixed(2);
+           finalPrice = parseFloat(finalPrice);
+         }
+         this.setData({
+           checkedSpecPrice: finalPrice,
+           tmpPicUrl: checkedProduct.url,
+           soldout: false
+         });
+       } else {
+         this.setData({
           checkedSpecPrice: this.data.goods.retailPrice,
           soldout: true
         });

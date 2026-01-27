@@ -196,7 +196,7 @@ public class WxGoodsController {
 			List<LitemallGroupon> activeGroupons = grouponService.queryActiveGrouponByGoodsId(id);
 			data.put("activeGrouponList", activeGroupons);
 			data.put("isGrouponEnabled", true);
-			data.put("grouponPrice", info.getGrouponPrice());
+			data.put("grouponDiscount", info.getGrouponDiscount());
 			data.put("grouponMember", info.getGrouponMember());
 			data.put("grouponExpire", info.getGrouponExpire());
 		} else {

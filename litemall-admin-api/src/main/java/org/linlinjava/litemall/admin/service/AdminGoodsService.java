@@ -147,9 +147,18 @@ public class AdminGoodsService {
      */
     private Object validateGroupon(LitemallGoods goods) {
         if (Boolean.TRUE.equals(goods.getIsGrouponEnabled())) {
-            if (goods.getGrouponPrice() == null) {
-                return ResponseUtil.fail(401, "拼团价格不能为空");
+            if (goods.getGrouponDiscount() == null || goods.getGrouponDiscount() < 1 || goods.getGrouponDiscount() > 99) {
+                return ResponseUtil.fail(402, "拼团折扣必须在1-99之间");
             }
+            if (goods.getGrouponMember() == null || goods.getGrouponMember() < 2) {
+                return ResponseUtil.fail(402, "成团人数不能小于2人");
+            }
+            if (goods.getGrouponExpire() == null || goods.getGrouponExpire() < 1 || goods.getGrouponExpire() > 168) {
+                return ResponseUtil.fail(402, "拼团有效期为1-168小时");
+            }
+        }
+        return null;
+    }
             if (goods.getRetailPrice() != null && goods.getGrouponPrice().compareTo(goods.getRetailPrice()) > 0) {
                 return ResponseUtil.fail(402, "拼团价格不能高于零售价");
             }

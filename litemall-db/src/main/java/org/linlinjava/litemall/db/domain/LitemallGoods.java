@@ -212,7 +212,7 @@ public class LitemallGoods {
     private String detail;
 
     private Byte isGrouponEnabled;
-    private BigDecimal grouponPrice;
+    private Integer grouponDiscount;
     private Integer grouponMember;
     private Integer grouponExpire;
 
@@ -738,12 +738,12 @@ public class LitemallGoods {
         this.isGrouponEnabled = isGrouponEnabled;
     }
 
-    public BigDecimal getGrouponPrice() {
-        return grouponPrice;
+    public Integer getGrouponDiscount() {
+        return grouponDiscount;
     }
 
-    public void setGrouponPrice(BigDecimal grouponPrice) {
-        this.grouponPrice = grouponPrice;
+    public void setGrouponDiscount(Integer grouponDiscount) {
+        this.grouponDiscount = grouponDiscount;
     }
 
     public Integer getGrouponMember() {

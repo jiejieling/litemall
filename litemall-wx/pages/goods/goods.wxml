@@ -46,7 +46,7 @@
         </view>
         <view class="btn-groupon" bindtap="showGrouponModal">
           <view class="btn-label">拼团购买</view>
-          <view class="btn-price">￥{{goods.grouponPrice}}</view>
+          <view class="btn-price">{{grouponDiscount}}折</view>
         </view>
       </view>
 
