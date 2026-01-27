@@ -418,7 +418,8 @@ export default {
 
       const goodsId = this.$route.query.id
       detailGoods(goodsId).then(response => {
-        this.goods = response.data.data.goods
+        const goodsData = response.data.data.goods
+        this.$set(this, 'goods', goodsData)
         // 稍微调整一下前后端不一致
         if (this.goods.brandId === 0) {
           this.goods.brandId = null
@@ -428,13 +429,16 @@ export default {
         }
         // 初始化拼团字段
         if (this.goods.isGrouponEnabled === null || this.goods.isGrouponEnabled === undefined) {
-          this.goods.isGrouponEnabled = 0
+          this.$set(this.goods, 'isGrouponEnabled', 0)
         }
         if (this.goods.grouponMember === null || this.goods.grouponMember === undefined) {
-          this.goods.grouponMember = 2
+          this.$set(this.goods, 'grouponMember', 2)
         }
         if (this.goods.grouponExpire === null || this.goods.grouponExpire === undefined) {
-          this.goods.grouponExpire = 24
+          this.$set(this.goods, 'grouponExpire', 24)
+        }
+        if (this.goods.grouponDiscount === null || this.goods.grouponDiscount === undefined) {
+          this.$set(this.goods, 'grouponDiscount', 90)
         }
         this.specifications = response.data.data.specifications
         this.products = response.data.data.products

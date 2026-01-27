@@ -44,7 +44,18 @@ export default {
   },
   methods: {
     handleSwitchChange(value) {
-      this.$set(this.goods, 'isGrouponEnabled', value)
+      console.log('拼团开关变更:', value)
+      if (value === 1) {
+        if (!this.goods.grouponDiscount) {
+          this.$set(this.goods, 'grouponDiscount', 90)
+        }
+        if (!this.goods.grouponMember) {
+          this.$set(this.goods, 'grouponMember', 2)
+        }
+        if (!this.goods.grouponExpire) {
+          this.$set(this.goods, 'grouponExpire', 24)
+        }
+      }
     }
   }
 }
